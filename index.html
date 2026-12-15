@@ -93,6 +93,7 @@ a{color:var(--brown)}
         <button data-r="6m">6m</button><button data-r="ytd">YTD</button><button data-r="1y">1y</button><button data-r="3y">3y</button><button data-r="5y">5y</button><button data-r="10y">10y</button><button data-r="20y">20y</button><button data-r="all" class="on">All</button>
       </div>
       <div class="grp" id="mode"><span>顯示</span><button data-m="level" class="on">指數點數</button><button data-m="ret">區間累積報酬 %</button></div>
+      <div class="grp" id="pxg"><span>比較</span><button id="pxb" aria-pressed="false">＋ 不含息指數</button></div>
       <div class="grp" id="scale"><span>Y 軸</span><button data-s="log" class="on">對數</button><button data-s="linear">線性</button></div>
     </div>
     <div id="rinfo"></div>
@@ -147,6 +148,12 @@ let S = [
   { key: "tw50",  name: "臺灣50報酬指數", short: "台灣50含息", color: "--s2" },
   { key: "etf",   name: "0050 實際含息報酬", short: "0050 實際", color: "--s3" },
 ];
+let PX = [
+  { of: "taiex", key: "taiexPx", name: "發行量加權股價指數（不含息）", short: "加權（不含息）" },
+  { of: "tw50",  key: "tw50Px",  name: "臺灣50指數（不含息）", short: "台灣50（不含息）" },
+];
+let showPx = false;
+const shown = () => showPx ? [...S, ...PX] : S;
 const touch = matchMedia("(pointer: coarse)").matches;
 let prog = false, chart, D, minT, maxT, estEnd, mode = "level", scale = "log", view;
 
@@ -210,9 +217,9 @@ function render() {
         dataBackground: { lineStyle: { color: mute, width: 1 }, areaStyle: { color: css("--grid") } },
         textStyle: { color: mute }, labelFormatter: v => fmtDate(v) },
     ],
-    series: S.map((s, i) => ({
-      name: s.name, type: "line", data: seriesData(s), showSymbol: false,
-      lineStyle: { width: 2, color: css(s.color) }, itemStyle: { color: css(s.color) }, emphasis: { disabled: true },
+    series: shown().map((s, i) => ({
+      name: s.name, type: "line", data: seriesData(s), showSymbol: false, z: s.of ? 1 : 2,
+      lineStyle: { width: s.of ? 1.5 : 2, type: s.of ? [6, 4] : "solid", color: css(s.color) }, itemStyle: { color: css(s.color) }, emphasis: { disabled: true },
       markArea: i === 0 ? { silent: true, itemStyle: { color: css("--est") }, label: { color: css("--brown"), fontSize: 12, position: "insideTop", distance: 8 },
         data: [[{ name: "估算區段", xAxis: minT }, { xAxis: estEnd }]] } : undefined,
       markLine: isRet && i === 0 ? { silent: true, symbol: "none", data: [{ yAxis: 0 }], lineStyle: { color: mute, type: "solid", width: 1 }, label: { show: false } } : undefined,
@@ -221,7 +228,7 @@ function render() {
   info();
 }
 function info() {
-  const parts = S.map(s => {
+  const parts = shown().map(s => {
     const a = baseAt(s.pts, view[0]), b = lastAt(s.pts, view[1]);
     if (b[0] <= a[0]) return "";
     const r = (b[1] / a[1] - 1) * 100, yrs = (b[0] - a[0]) / (365.25 * 864e5);
@@ -233,7 +240,7 @@ function info() {
 const KEY = "tw-tr-chart-prefs";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function save(p) { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), ...p })); } catch {} }
-function refreshRet() { if (mode === "ret") chart.setOption({ series: S.map(s => ({ data: seriesData(s) })) }); }
+function refreshRet() { if (mode === "ret") chart.setOption({ series: shown().map(s => ({ data: seriesData(s) })) }); }
 function setRange(r) {
   const d = new Date(maxT); let start;
   if (r === "all") start = minT;
@@ -336,6 +343,9 @@ function yieldTable() {
   D = d;
   S = S.filter(s => D[s.key]);
   S.forEach(s => s.pts = D[s.key].map(([t, v]) => [Date.parse(t + "T00:00:00Z"), v]));
+  PX = PX.filter(p => D[p.key] && S.some(s => s.key === p.of));
+  PX.forEach(p => { p.color = S.find(s => s.key === p.of).color; p.pts = D[p.key].map(([t, v]) => [Date.parse(t + "T00:00:00Z"), v]); });
+  if (!PX.length) $("pxg").style.display = "none";
   estEnd = Date.parse(D.officialStart + "T00:00:00Z");
   minT = Math.min(...S.map(s => s.pts[0][0])); maxT = Math.max(...S.map(s => s.pts.at(-1)[0]));
   view = [minT, maxT];
@@ -359,6 +369,13 @@ function yieldTable() {
     mode = m; document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x.dataset.m === m));
     $("scale").style.opacity = mode === "ret" ? .4 : 1;
   };
+  const pxNote = $("hint").textContent;
+  const setPx = on => {
+    showPx = on; const b = $("pxb"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    b.textContent = on ? "✓ 不含息指數" : "＋ 不含息指數";
+    $("hint").textContent = on ? "虛線是不含息的價格指數（新聞上常見的指數點數），實線是股息再投入的含息指數，兩者的差距就是股息的累積效果 · " + pxNote : pxNote;
+  };
+  $("pxb").onclick = () => { setPx(!showPx); if (showPx && mode === "level") setMode("ret"); render(); save({ px: showPx, mode }); };
   const setScale = s => { scale = s; document.querySelectorAll("#scale button").forEach(x => x.classList.toggle("on", x.dataset.s === s)); };
   document.querySelectorAll("#zoom button").forEach(b => b.onclick = () => { setRange(b.dataset.r); save({ range: b.dataset.r }); });
   document.querySelectorAll("#mode button").forEach(b => b.onclick = () => { setMode(b.dataset.m); render(); save({ mode }); });
@@ -366,7 +383,8 @@ function yieldTable() {
   const pref = load();
   if (pref.mode) setMode(pref.mode);
   if (pref.scale) setScale(pref.scale);
-  if (pref.mode || pref.scale) render();
+  if (pref.px) setPx(true);
+  if (pref.mode || pref.scale || pref.px) render();
   if (pref.range) setRange(pref.range);
   const ro = new ResizeObserver(() => chart.resize()); ro.observe($("chart"));
   const mo = new MutationObserver(() => render()); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
