@@ -76,6 +76,8 @@ th{color:var(--mute);font-weight:600}td:first-child,th:first-child{text-align:le
 .num b{font-size:17px;display:block}.num small{font-size:12px;color:var(--mute)}
 #x5p b,#rlp b{color:var(--brown)}
 .tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:4px 16px;border-radius:999px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.tabs a:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
+.key{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brown);border-radius:10px;padding:14px 18px}
+.key h2{margin:0 0 8px;font-size:20px}.key h3{margin:12px 0 2px;font-size:16px}.key ul{margin:4px 0;padding-left:1.2em}.key li{margin:3px 0}.key b{color:var(--brown)}.key p{margin:6px 0;max-width:70ch}
 footer{font-size:13px;color:var(--mute);margin-top:28px;line-height:1.7}
 a{color:var(--brown)}
 </style>
@@ -94,13 +96,15 @@ a{color:var(--brown)}
         <button data-r="6m">6m</button><button data-r="ytd">YTD</button><button data-r="1y">1y</button><button data-r="3y">3y</button><button data-r="5y">5y</button><button data-r="10y">10y</button><button data-r="20y">20y</button><button data-r="all" class="on">All</button>
       </div>
       <div class="grp" id="mode"><span>顯示</span><button data-m="level" class="on">指數點數</button><button data-m="ret">區間累積報酬 %</button></div>
-      <div class="grp" id="pxg"><span>比較</span><button id="pxb" aria-pressed="false">＋ 不含息指數</button></div>
+      <div class="grp" id="pxg"><span>不含息比較</span><button data-x="" class="on">關</button></div>
       <div class="grp" id="scale"><span>Y 軸</span><button data-s="log" class="on">對數</button><button data-s="linear">線性</button></div>
     </div>
     <div id="rinfo"></div>
     <div id="hint" class="note"></div>
     <div id="chart"><div id="load">載入資料中…</div></div>
   </div>
+
+  <section class="key" id="key" hidden></section>
 
   <section>
     <h2>歷年含息報酬</h2>
@@ -146,8 +150,15 @@ let PX = [
   { of: "spx", key: "spxPx", name: "S&P 500 指數（不含息）", short: "S&P 500（不含息）" },
   { of: "ndx", key: "ndxPx", name: "那斯達克100 指數（不含息）", short: "那斯達克100（不含息）" },
 ];
-let showPx = false;
-const shown = () => showPx ? [...S, ...PX] : S;
+let pxSel = null;
+const shown = () => pxSel ? [S.find(s => s.key === pxSel), PX.find(p => p.of === pxSel)] : S;
+function gapData() {
+  if (!pxSel || mode !== "ret") return null;
+  const [tr, px] = shown().map(seriesData), m = new Map(tr);
+  const base = px.filter(([t]) => m.has(t));
+  return [base, base.map(([t, v]) => [t, Math.max(0, m.get(t) - v)])];
+}
+function allData() { const g = gapData(); return [...shown().map(seriesData), ...(g || [])]; }
 const touch = matchMedia("(pointer: coarse)").matches;
 let prog = false, chart, D, minT, maxT, estEnd, mode = "level", scale = "log", view;
 
@@ -184,13 +195,15 @@ function render() {
     animation: false,
     textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
     grid: { left: 56, right: 16, top: 14, bottom: 112 },
-    legend: { bottom: 50, icon: "roundRect", itemWidth: 16, itemHeight: 3, textStyle: { color: css("--ink"), fontSize: 13 } },
+    legend: { data: shown().map(s => s.name), bottom: 50, icon: "roundRect", itemWidth: 16, itemHeight: 3, textStyle: { color: css("--ink"), fontSize: 13 } },
     tooltip: {
       trigger: "axis", confine: true, triggerOn: touch ? "click" : "mousemove|click", backgroundColor: css("--card"), borderColor: css("--line"), textStyle: { color: css("--ink"), fontSize: 13 },
       axisPointer: { type: "cross", lineStyle: { color: mute, type: "solid", width: 1 }, crossStyle: { color: mute, type: "solid", width: 1 }, label: { backgroundColor: mute, formatter: p => p.axisDimension === "x" ? fmtDate(p.value) : (isRet ? sgn(p.value) : fmt(p.value, 0)) } },
       formatter: ps => {
         const t = ps[0].value[0];
         let h = `<div style="color:${mute};margin-bottom:4px">${fmtDate(t)}${t < estEnd ? "（估算）" : ""}</div>`;
+        ps = ps.filter(p => !p.seriesName.startsWith("_"));
+        if (pxSel && ps.length === 2 && isRet) ps.push({ color: "transparent", seriesName: "股息貢獻", value: [0, ps[0].value[1] - ps[1].value[1]] });
         ps.forEach(p => {
           const v = p.value[1];
           h += `<div style="display:flex;gap:14px;justify-content:space-between;align-items:center"><span><span style="display:inline-block;width:14px;height:3px;border-radius:2px;background:${p.color};margin-right:6px;vertical-align:middle"></span>${esc(p.seriesName)}</span><b style="font-variant-numeric:tabular-nums">${isRet ? sgn(v) : fmt(v)}</b></div>`;
@@ -210,13 +223,17 @@ function render() {
         dataBackground: { lineStyle: { color: mute, width: 1 }, areaStyle: { color: css("--grid") } },
         textStyle: { color: mute }, labelFormatter: v => fmtDate(v) },
     ],
-    series: shown().map((s, i) => ({
+    series: [...shown().map((s, i) => ({
       name: s.name, type: "line", data: seriesData(s), showSymbol: false, z: s.of ? 1 : 2,
       lineStyle: { width: s.of ? 2 : 2, type: s.of ? [6, 4] : "solid", color: css(s.color) }, itemStyle: { color: css(s.color) }, emphasis: { disabled: true },
       markArea: i === 0 && estEnd > minT ? { silent: true, itemStyle: { color: css("--est") }, label: { color: css("--brown"), fontSize: 12, position: "insideTop", distance: 8 },
         data: [[{ name: "估算區段", xAxis: minT }, { xAxis: estEnd }]] } : undefined,
       markLine: isRet && i === 0 ? { silent: true, symbol: "none", data: [{ yAxis: 0 }], lineStyle: { color: mute, type: "solid", width: 1 }, label: { show: false } } : undefined,
-    })),
+    })), ...(gapData() ? ["_base", "_gap"].map((n, j) => ({
+      name: n, type: "line", stack: "gap", data: gapData()[j], showSymbol: false, silent: true, z: 0,
+      lineStyle: { opacity: 0 }, tooltip: { show: false }, emphasis: { disabled: true },
+      areaStyle: j ? { color: css(shown()[0].color), opacity: 0.16 } : { opacity: 0 },
+    })) : [])],
   }, { replaceMerge: ["series"] });
   info();
 }
@@ -228,12 +245,17 @@ function info() {
     const from = a[0] > view[0] + 7 * 864e5 ? `（自 ${fmtDate(a[0])}）` : "";
     return `<span><span class="sw" style="background:var(${s.color})"></span> ${esc(s.short)}${from} <b>${sgn(r)}</b>${yrs > 0.9 ? `，年化 ${fmt(cagr(a, b))}%` : ""}</span>`;
   }).filter(Boolean);
-  $("rinfo").innerHTML = `<span>${fmtDate(view[0])} → ${fmtDate(view[1])}</span>` + parts.join("");
+  let extra = "";
+  if (pxSel) {
+    const [tr, px] = shown(), a = baseAt(tr.pts, view[0]), b = lastAt(tr.pts, view[1]), c = baseAt(px.pts, view[0]), d = lastAt(px.pts, view[1]);
+    if ((b[0] - a[0]) / (365.25 * 864e5) > 0.9) extra = `<span>股息每年多貢獻 <b>${fmt(cagr(a, b) - cagr(c, d))}</b> 個百分點</span>`;
+  }
+  $("rinfo").innerHTML = `<span>${fmtDate(view[0])} → ${fmtDate(view[1])}</span>` + parts.join("") + extra;
 }
 const KEY = "us-tr-chart-prefs";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function save(p) { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), ...p })); } catch {} }
-function refreshRet() { if (mode === "ret") chart.setOption({ series: shown().map(s => ({ data: seriesData(s) })) }); }
+function refreshRet() { if (mode === "ret") chart.setOption({ series: allData().map(data => ({ data })) }); }
 function setRange(r) {
   const d = new Date(maxT); let start;
   if (r === "all") start = minT;
@@ -320,6 +342,42 @@ function rolling() {
       `最倒楣的是 ${fmtDate(d[0])} 買進的人，${d[1] ? `含息要到 ${fmtDate(d[1])} 之後才再也沒有跌破成本，前後等了 <b>${yrs(d[1] - d[0])} 年</b>` : `到現在還沒穩穩回本`}。`;
   }).join("<br>");
 }
+function recov(tr, px, t0) {
+  const Y = t => new Date(t).getUTCFullYear();
+  const lastBelow = (P, base) => { let r = null; for (const x of P) if (x[0] > t0 && x[1] < base) r = x[0]; return r; };
+  const pPx = baseAt(px, t0)[1], pTr = baseAt(tr, t0)[1];
+  let sh = 0, inv = 0, m = -1, last = null;
+  for (const x of tr) {
+    if (x[0] < t0) continue;
+    const mm = new Date(x[0]).getUTCFullYear() * 12 + new Date(x[0]).getUTCMonth();
+    if (mm !== m) { m = mm; sh += 1 / x[1]; inv += 1; }
+    if (sh * x[1] < inv - 1e-9) last = x[0];
+  }
+  const f = t => t == null ? "一開始" : `${Y(t)} 年`;
+  return { px: f(lastBelow(px, pPx)), tr: f(lastBelow(tr, pTr)), dca: f(last), pxY: lastBelow(px, pPx), trY: lastBelow(tr, pTr) };
+}
+function keyBox() {
+  const ym = t => { const d = new Date(t); return `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月`; };
+  const cut = Date.UTC(2003, 0, 1);
+  const parts = S.map(s => {
+    const px = PX.find(p => p.of === s.key); if (!px) return null;
+    const P = px.pts, pk = P.filter(x => x[0] < cut).reduce((a, b) => b[1] > a[1] ? b : a);
+    const mT = s.pts.at(-1)[1] / s.pts[0][1], mP = P.at(-1)[1] / P[0][1];
+    return { s, pk, r: recov(s.pts, P, pk[0]), mT, mP, gT: cagr(s.pts[0], s.pts.at(-1)), gP: cagr(P[0], P.at(-1)) };
+  }).filter(Boolean);
+  if (!parts.length) return;
+  const yrs = Math.round((maxT - minT) / (365.25 * 864e5));
+  const k = $("key"); k.hidden = false;
+  k.innerHTML = `<h2>買在 2000 年網路泡沫最高點，抱著也回本了</h2>` +
+    parts.map(o => `<h3>${esc(o.s.short)}：${ym(o.pk[0])}高點買進</h3><ul>
+      <li>單筆買進、之後不再加碼，只看指數點數（不含息）：<b>${o.r.px}</b>之後才不再跌破成本</li>
+      <li>單筆買進、股息再投入（含息）：<b>${o.r.tr}</b>之後就不再跌破成本</li>
+      <li>從那天起每月定期定額（含息）：<b>${o.r.dca}</b>之後就不再虧損</li></ul>`).join("") +
+    `<h3>${new Date(minT).getUTCFullYear()} 年單筆投入 1 萬美元，${yrs} 年後</h3><ul>` +
+    parts.map(o => `<li>${esc(o.s.short)}：含息約 <b>${fmt(o.mT, 0)} 萬</b>（年化 ${fmt(o.gT)}%），不含息只有 ${fmt(o.mP, 0)} 萬（年化 ${fmt(o.gP)}%）</li>`).join("") + `</ul>
+    <p>美股殖利率比台股低，S&amp;P 500 約 1.5～3%、那斯達克100 不到 1%，所以股息的差距比台股小；但複利 ${yrs} 年下來，S&amp;P 500 含息還是不含息的 <b>${fmt(parts[0].mT / parts[0].mP, 1)} 倍</b>。</p>
+    <p class="note">在圖上的「不含息比較」選一組，就能看到兩者的差距。「不再跌破成本」指的是那一年之後，任何一天賣出都不虧（不計稅費與匯率）。S&amp;P 500 在 1988 年以前的股息，以當時約 ${fmt(D.spYield || 3.6, 1)}% 的殖利率估算；那斯達克100 的股息用 QQQ 實際配息換算，1999 年以前沒有計入，所以含息報酬略為低估。</p>`;
+}
 function yieldTable() {
   const ks = Object.keys(D.yields || {}).sort();
   if (!ks.length) return;
@@ -333,11 +391,12 @@ function yieldTable() {
   PX = PX.filter(p => D[p.key] && S.some(s => s.key === p.of));
   PX.forEach(p => { p.color = { "--s1": "--p1", "--s2": "--p2" }[S.find(s => s.key === p.of).color]; p.pts = D[p.key].map(([t, v]) => [Date.parse(t + "T00:00:00Z"), v]); });
   if (!PX.length) $("pxg").style.display = "none";
+  $("pxg").insertAdjacentHTML("beforeend", PX.map(p => `<button data-x="${p.of}">${esc(S.find(s => s.key === p.of).short)}</button>`).join(""));
   minT = Math.min(...S.map(s => s.pts[0][0])); maxT = Math.max(...S.map(s => s.pts.at(-1)[0]));
   estEnd = D.officialStart ? Date.parse(D.officialStart + "T00:00:00Z") : minT;
   view = [minT, maxT];
   $("asof").textContent = fmtDate(maxT);
-  headline(); tiles(); yearTable(); yieldTable(); excl5();
+  headline(); tiles(); keyBox(); yearTable(); yieldTable(); excl5();
   $("chart").innerHTML = "";
   chart = echarts.init($("chart"));
   render();
@@ -356,13 +415,16 @@ function yieldTable() {
     mode = m; document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x.dataset.m === m));
     $("scale").style.opacity = mode === "ret" ? .4 : 1;
   };
-  const pxNote = $("hint").textContent;
-  const setPx = on => {
-    showPx = on; const b = $("pxb"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
-    b.textContent = on ? "✓ 不含息指數" : "＋ 不含息指數";
-    $("hint").textContent = on ? "虛線是不含息的價格指數（新聞上常見的指數點數），實線是股息再投入的含息指數，兩者的差距就是股息的累積效果 · " + pxNote : pxNote;
+  const pxNote = $("hint").textContent + " · 點圖例可以單獨開關每條線";
+  const setPx = k => {
+    pxSel = k && PX.some(p => p.of === k) ? k : null;
+    document.querySelectorAll("#pxg button").forEach(x => x.classList.toggle("on", (x.dataset.x || null) === pxSel));
+    $("hint").textContent = pxSel ? "實線是股息再投入的含息指數，虛線是新聞上常見的指數點數（不含息），中間塗色的部分就是股息的累積貢獻 · " + pxNote : pxNote;
   };
-  $("pxb").onclick = () => { setPx(!showPx); if (showPx && mode === "level") setMode("ret"); render(); save({ px: showPx, mode }); };
+  setPx(null);
+  document.querySelectorAll("#pxg button").forEach(b => b.onclick = () => {
+    setPx(b.dataset.x); if (pxSel && mode === "level") setMode("ret"); render(); save({ px: pxSel, mode });
+  });
   const setScale = s => { scale = s; document.querySelectorAll("#scale button").forEach(x => x.classList.toggle("on", x.dataset.s === s)); };
   document.querySelectorAll("#zoom button").forEach(b => b.onclick = () => { setRange(b.dataset.r); save({ range: b.dataset.r }); });
   document.querySelectorAll("#mode button").forEach(b => b.onclick = () => { setMode(b.dataset.m); render(); save({ mode }); });
@@ -370,7 +432,7 @@ function yieldTable() {
   const pref = load();
   if (pref.mode) setMode(pref.mode);
   if (pref.scale) setScale(pref.scale);
-  if (pref.px) setPx(true);
+  if (pref.px) setPx(pref.px === true ? PX[0] && PX[0].of : pref.px);
   if (pref.mode || pref.scale || pref.px) render();
   if (pref.range) setRange(pref.range);
   const ro = new ResizeObserver(() => chart.resize()); ro.observe($("chart"));
