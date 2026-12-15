@@ -76,6 +76,8 @@ th{color:var(--mute);font-weight:600}td:first-child,th:first-child{text-align:le
 .num b{font-size:17px;display:block}.num small{font-size:12px;color:var(--mute)}
 #x5p b,#rlp b{color:var(--brown)}
 .tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:4px 16px;border-radius:999px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.tabs a:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
+.key{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brown);border-radius:10px;padding:14px 18px}
+.key h2{margin:0 0 8px;font-size:20px}.key ul{margin:6px 0;padding-left:1.2em}.key li{margin:3px 0}.key b{color:var(--brown)}.key p{margin:6px 0;max-width:70ch}
 footer{font-size:13px;color:var(--mute);margin-top:28px;line-height:1.7}
 a{color:var(--brown)}
 </style>
@@ -101,6 +103,8 @@ a{color:var(--brown)}
     <div id="hint" class="note"></div>
     <div id="chart"><div id="load">載入資料中…</div></div>
   </div>
+
+  <section class="key" id="key" hidden></section>
 
   <section>
     <h2>歷年含息報酬</h2>
@@ -334,6 +338,28 @@ function rolling() {
       : `${fmtDate(d[0])} 買進的人，到現在含息還沒穩穩站回成本。`);
   }).join("<br>");
 }
+function keyBox() {
+  const T = S.find(s => s.key === "taiex"), P = D.taiexPx && D.taiexPx.map(([t, v]) => [Date.parse(t + "T00:00:00Z"), v]);
+  if (!T || !P) return;
+  const head = P.slice(0, 60), pk = head.reduce((a, b) => b[1] > a[1] ? b : a);
+  const ym = t => { const d = new Date(t); return `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月`; };
+  const yr = t => new Date(t).getUTCFullYear();
+  const pxUp = P.find(x => x[0] > pk[0] && x[1] > pk[1]);
+  const trPk = baseAt(T.pts, pk[0]), tr = T.pts.filter(x => x[0] > pk[0]);
+  const trUp = tr.find(x => x[1] > trPk[1]), trLastBelow = [...tr].reverse().find(x => x[1] < trPk[1]);
+  const gT = cagr(T.pts[0], T.pts.at(-1)), gP = cagr(P[0], P.at(-1));
+  const k = $("key"); k.hidden = false;
+  k.innerHTML = `<h2>台股整理了 ${pxUp ? Math.round((pxUp[0] - pk[0]) / (365.25 * 864e5)) : "30"} 年？那是沒算股息</h2>
+    <p>${ym(pk[0])}高點（收盤 ${fmt(pk[1], 0)} 點）買進的人：</p>
+    <ul>
+      <li>只看新聞上的指數點數（不含息），要到 <b>${pxUp ? ym(pxUp[0]) : "現在都還沒"}</b>才突破</li>
+      <li>把股息再投入算進去，<b>${trUp ? yr(trUp[0]) : "–"} 年</b>就回到成本</li>
+      <li><b>${trLastBelow ? yr(trLastBelow[0]) : "–"} 年</b>之後就再也沒跌破成本</li>
+      <li>到現在含息年化 <b>${fmt(gT)}%</b>，不含息只有 <b>${fmt(gP)}%</b></li>
+    </ul>
+    <p>台股殖利率長期有 3～5%，所以「整理幾十年」是看價格指數的錯覺，長期抱著領股息的人沒有被套那麼久。長線圖上的三角形、整理區間都是事後畫的，沒有預測能力。</p>
+    <p class="note">按圖上的「＋ 不含息指數」就能比較兩者的差距。2003 年以前的含息數字為估算。</p>`;
+}
 function yieldTable() {
   const ks = Object.keys(D.yields || {}).sort();
   if (!ks.length) return;
@@ -351,7 +377,7 @@ function yieldTable() {
   minT = Math.min(...S.map(s => s.pts[0][0])); maxT = Math.max(...S.map(s => s.pts.at(-1)[0]));
   view = [minT, maxT];
   $("asof").textContent = fmtDate(maxT);
-  headline(); tiles(); yearTable(); yieldTable(); excl5();
+  headline(); tiles(); keyBox(); yearTable(); yieldTable(); excl5();
   $("chart").innerHTML = "";
   chart = echarts.init($("chart"));
   render();
