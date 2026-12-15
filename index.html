@@ -78,6 +78,12 @@ th{color:var(--mute);font-weight:600}td:first-child,th:first-child{text-align:le
 .tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:4px 16px;border-radius:999px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.tabs a:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
 .key{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brown);border-radius:10px;padding:14px 18px}
 .key h2{margin:0 0 8px;font-size:20px}.key ul{margin:6px 0;padding-left:1.2em}.key li{margin:3px 0}.key b{color:var(--brown)}.key p{margin:6px 0;max-width:70ch}
+.tile{padding:8px 14px}.tile .val{font-size:clamp(20px,2.4vw,26px)}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}.tile{padding:6px 8px}.tile .name{font-size:11px;line-height:1.3;align-items:flex-start}.tile .name .sw{margin-top:6px}.tile .val{font-size:17px;display:block}.tile .chg{display:block;font-size:11px}.tile .meta{display:none}}
+details.more{margin-top:32px;border-top:1px solid var(--line);padding-top:8px}
+details.more>summary{cursor:pointer;font-size:18px;font-weight:700;padding:12px 0;min-height:44px;list-style-position:inside}
+details.more>summary span{font-size:14px;font-weight:400;color:var(--mute)}
+details.more section h2{font-size:20px}
 footer{font-size:13px;color:var(--mute);margin-top:28px;line-height:1.7}
 a{color:var(--brown)}
 </style>
@@ -107,6 +113,15 @@ a{color:var(--brown)}
   <section class="key" id="key" hidden></section>
 
   <section>
+    <h2>持有越久，賠錢的機率越低</h2>
+    <p id="rlp"></p>
+    <div class="scroll"><table id="rl"></table></div>
+    <p class="note">統計方式：每一個交易日都當成一次「買進日」，持有指定年數後看含息報酬。「賠錢比例」是這些買進日中，到期時報酬為負的比例；只計算到期日落在資料範圍內的買進日，資料不夠長的格子顯示「–」。加權含息從 1990 年起算，2003 年以前為估算；台灣50含息與 0050 從 2003 年起算，可統計的年數較短。這是名目報酬，沒有扣除通膨。過去的表現不代表未來：日本日經指數 1989 年底的高點，一直到 2024 年才突破。</p>
+  </section>
+
+  <details class="more">
+    <summary>更多資料 <span>歷年報酬、排除最近五年的比較、2003 年以前的估算方法</span></summary>
+  <section>
     <h2>歷年含息報酬</h2>
     <p class="note">每年最後一個交易日對前一年最後一個交易日的報酬；粗體為當年表現最好的一方，「估」為估算年度；0050 的第一年從上市日 06-30 起算。</p>
     <div class="scroll"><table id="ytab"></table></div>
@@ -125,13 +140,7 @@ a{color:var(--brown)}
     <div id="x5"></div>
     <p class="note">三者都從 0050 上市日起算，大字是年化報酬（CAGR），灰色小字是累積報酬；「最近五年」會隨資料更新自動往後推。0050 實際報酬以證交所每日收盤價計算，除息日的現金股利再買回 0050（不計稅費），並處理 2025 年 6 月的 1 拆 4；圖上 0050 線的起點設為臺灣50報酬指數同日數值，方便直接看出差距。</p>
   </section>
-
-  <section>
-    <h2>持有越久，賠錢的機率越低</h2>
-    <p id="rlp"></p>
-    <div class="scroll"><table id="rl"></table></div>
-    <p class="note">統計方式：每一個交易日都當成一次「買進日」，持有指定年數後看含息報酬。「賠錢比例」是這些買進日中，到期時報酬為負的比例；只計算到期日落在資料範圍內的買進日，資料不夠長的格子顯示「–」。加權含息從 1990 年起算，2003 年以前為估算；台灣50含息與 0050 從 2003 年起算，可統計的年數較短。這是名目報酬，沒有扣除通膨。過去的表現不代表未來：日本日經指數 1989 年底的高點，一直到 2024 年才突破。</p>
-  </section>
+  </details>
 
   <footer>
     資料更新至 <span id="asof"></span>。來源：<a href="https://www.twse.com.tw/zh/indices/taiex/mfi94u.html">TWSE 發行量加權股價報酬指數</a>、<a href="https://www.twse.com.tw/zh/indices/ftse/tai50i.html">TWSE 臺灣50指數</a>、<a href="https://www.twse.com.tw/zh/trading/historical/fmtqik.html">TWSE 每日市場成交資訊</a>、<a href="https://www.twse.com.tw/zh/trading/historical/stock-day-avg.html">TWSE 個股日收盤價及月平均價</a>、<a href="https://www.twse.com.tw/zh/trading/historical/stock-day.html">TWSE 個股日成交資訊</a>、<a href="https://www.twse.com.tw/zh/trading/exright/twt49u.html">TWSE 除權除息計算結果表</a>、證交所「證券市場統計概要」月報。僅供參考，不構成投資建議。
@@ -178,11 +187,12 @@ function seriesData(s) {
   return s.pts.map(([t, v]) => [t, (v / b - 1) * 100]);
 }
 function headline() {
-  const E = S.findIndex(s => s.key === "etf"), K = E >= 0 ? E : 1, t0 = S[K].pts[0][0];
-  const [a, k] = [0, K].map(i => cagr(baseAt(S[i].pts, t0), S[i].pts.at(-1)));
-  const yrs = Math.round((maxT - t0) / (365.25 * 864e5));
-  $("h1").textContent = `${E >= 0 ? "0050 上市 " : ""}${yrs} 年，${E >= 0 ? "含息" : S[K].short}年化 ${fmt(k, 1)}%，${k >= a ? "贏過" : "輸給"}大盤含息的 ${fmt(a, 1)}%`;
-  $("sub").textContent = `${fmtDate(t0)} 起算，股息再投入 · 資料來源：臺灣證券交易所`;
+  const T = S.find(s => s.key === "taiex"), P = D.taiexPx && D.taiexPx.map(([t, v]) => [Date.parse(t + "T00:00:00Z"), v]);
+  if (T && P) {
+    const pk = P.slice(0, 60).reduce((a, b) => b[1] > a[1] ? b : a), m = T.pts.at(-1)[1] / baseAt(T.pts, pk[0])[1];
+    $("h1").textContent = `${new Date(pk[0]).getUTCFullYear()} 年萬點高點買進台股，算進股息，現在資產是 ${fmt(m, 1)} 倍`;
+  }
+  $("sub").textContent = `長期投資台股的真實報酬（股息再投入）· ${fmtDate(minT)} 起每日資料 · 資料來源：臺灣證券交易所`;
   $("hint").textContent = touch ? "點圖看當日數值 · 雙指縮放或拖曳下方滑桿 · 雙擊圖表回到全部" : "滑鼠移到圖上看當日數值 · 滾輪縮放、拖曳平移 · 雙擊圖表回到全部";
 }
 function tiles() {
@@ -260,7 +270,7 @@ function info() {
   }
   $("rinfo").innerHTML = `<span>${fmtDate(view[0])} → ${fmtDate(view[1])}</span>` + parts.join("") + extra;
 }
-const KEY = "tw-tr-chart-prefs";
+const KEY = "tw-tr-chart-v2";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function save(p) { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), ...p })); } catch {} }
 function refreshRet() { if (mode === "ret") chart.setOption({ series: allData().map(data => ({ data })) }); }
@@ -402,7 +412,7 @@ function yieldTable() {
   PX = PX.filter(p => D[p.key] && S.some(s => s.key === p.of));
   PX.forEach(p => { p.color = { "--s1": "--p1", "--s2": "--p2" }[S.find(s => s.key === p.of).color]; p.pts = D[p.key].map(([t, v]) => [Date.parse(t + "T00:00:00Z"), v]); });
   if (!PX.length) $("pxg").style.display = "none";
-  $("pxg").insertAdjacentHTML("beforeend", PX.map(p => `<button data-x="${p.of}">${esc(S.find(s => s.key === p.of).short)}</button>`).join(""));
+  $("pxg").insertAdjacentHTML("beforeend", PX.map(p => `<button data-x="${p.of}">${esc(S.find(s => s.key === p.of).short.replace("含息", ""))}</button>`).join(""));
   estEnd = Date.parse(D.officialStart + "T00:00:00Z");
   minT = Math.min(...S.map(s => s.pts[0][0])); maxT = Math.max(...S.map(s => s.pts.at(-1)[0]));
   view = [minT, maxT];
@@ -443,8 +453,9 @@ function yieldTable() {
   const pref = load();
   if (pref.mode) setMode(pref.mode);
   if (pref.scale) setScale(pref.scale);
-  if (pref.px) setPx(pref.px === true ? PX[0] && PX[0].of : pref.px);
-  if (pref.mode || pref.scale || pref.px) render();
+  const dp = "px" in pref ? pref.px : PX[0] && PX[0].of;
+  if (dp) { setPx(dp); if (!pref.mode) setMode("ret"); }
+  render();
   if (pref.range) setRange(pref.range);
   const ro = new ResizeObserver(() => chart.resize()); ro.observe($("chart"));
   const mo = new MutationObserver(() => render()); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

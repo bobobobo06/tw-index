@@ -78,6 +78,12 @@ th{color:var(--mute);font-weight:600}td:first-child,th:first-child{text-align:le
 .tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:4px 16px;border-radius:999px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.tabs a:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
 .key{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brown);border-radius:10px;padding:14px 18px}
 .key h2{margin:0 0 8px;font-size:20px}.key h3{margin:12px 0 2px;font-size:16px}.key ul{margin:4px 0;padding-left:1.2em}.key li{margin:3px 0}.key b{color:var(--brown)}.key p{margin:6px 0;max-width:70ch}
+.tile{padding:8px 14px}.tile .val{font-size:clamp(20px,2.4vw,26px)}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}.tile{padding:6px 8px}.tile .name{font-size:11px;line-height:1.3;align-items:flex-start}.tile .name .sw{margin-top:6px}.tile .val{font-size:17px;display:block}.tile .chg{display:block;font-size:11px}.tile .meta{display:none}}
+details.more{margin-top:32px;border-top:1px solid var(--line);padding-top:8px}
+details.more>summary{cursor:pointer;font-size:18px;font-weight:700;padding:12px 0;min-height:44px;list-style-position:inside}
+details.more>summary span{font-size:14px;font-weight:400;color:var(--mute)}
+details.more section h2{font-size:20px}
 footer{font-size:13px;color:var(--mute);margin-top:28px;line-height:1.7}
 a{color:var(--brown)}
 </style>
@@ -107,11 +113,19 @@ a{color:var(--brown)}
   <section class="key" id="key" hidden></section>
 
   <section>
+    <h2>持有越久，賠錢的機率越低</h2>
+    <p id="rlp"></p>
+    <div class="scroll"><table id="rl"></table></div>
+    <p class="note">統計方式：這 40 年裡的每一個交易日都當成一次「買進日」，持有指定年數後看含息報酬。「賠錢比例」是這些買進日中，到期時報酬為負的比例；只計算到期日落在資料範圍內的買進日，所以持有越久，可統計的買進日越少。這是名目報酬，沒有扣除通膨。過去的表現不代表未來：日本日經指數 1989 年底的高點，一直到 2024 年才突破。</p>
+  </section>
+
+  <details class="more">
+    <summary>更多資料 <span>歷年報酬、排除最近五年的比較</span></summary>
+  <section>
     <h2>歷年含息報酬</h2>
     <p class="note">每年最後一個交易日對前一年最後一個交易日的報酬；粗體為當年表現較好的一方；「估」為含估算的年度。</p>
     <div class="scroll"><table id="ytab"></table></div>
   </section>
-
 
   <section>
     <h2 id="x5h">排除最近五年，報酬差多少？</h2>
@@ -119,13 +133,7 @@ a{color:var(--brown)}
     <div id="x5"></div>
     <p class="note">大字是年化報酬（CAGR），灰色小字是累積報酬；「最近五年」會隨資料更新自動往後推。實際買 SPY、QQQ 等 ETF，每年還會再少約 0.1–0.2% 的管理費；台灣投資人的美股配息另被預扣 30% 稅。</p>
   </section>
-
-  <section>
-    <h2>持有越久，賠錢的機率越低</h2>
-    <p id="rlp"></p>
-    <div class="scroll"><table id="rl"></table></div>
-    <p class="note">統計方式：這 40 年裡的每一個交易日都當成一次「買進日」，持有指定年數後看含息報酬。「賠錢比例」是這些買進日中，到期時報酬為負的比例；只計算到期日落在資料範圍內的買進日，所以持有越久，可統計的買進日越少。這是名目報酬，沒有扣除通膨。過去的表現不代表未來：日本日經指數 1989 年底的高點，一直到 2024 年才突破。</p>
-  </section>
+  </details>
 
   <footer>
     資料更新至 <span id="asof"></span>。來源：Yahoo Finance 的 <a href="https://finance.yahoo.com/quote/%5ESP500TR/history/">S&amp;P 500 含息指數（^SP500TR）</a>、<a href="https://finance.yahoo.com/quote/%5EGSPC/history/">S&amp;P 500（^GSPC）</a>、<a href="https://finance.yahoo.com/quote/%5ENDX/history/">那斯達克100（^NDX）</a>每日收盤，以及 <a href="https://finance.yahoo.com/quote/QQQ/history/">QQQ 配息紀錄</a>。僅供參考，不構成投資建議。
@@ -171,10 +179,9 @@ function seriesData(s) {
   return s.pts.map(([t, v]) => [t, (v / b - 1) * 100]);
 }
 function headline() {
-  const r = S.map(s => ({ s, g: cagr(s.pts[0], s.pts.at(-1)), x: s.pts.at(-1)[1] / s.pts[0][1] })).sort((a, b) => b.g - a.g);
-  const yrs = Math.round((maxT - minT) / (365.25 * 864e5));
-  $("h1").textContent = `過去 ${yrs} 年，${r[0].s.short} 含息年化 ${fmt(r[0].g, 1)}%，${r[1].s.short} ${fmt(r[1].g, 1)}%`;
-  $("sub").textContent = `${fmtDate(minT)} 投入 1 萬美元，股息再投入，現在 ${r.map(o => `${o.s.short} 約 ${fmt(o.x, 0)} 萬`).join("、")} · 資料來源：Yahoo Finance`;
+  const s = S[0], m = s.pts.at(-1)[1] / s.pts[0][1], yrs = Math.round((maxT - minT) / (365.25 * 864e5));
+  $("h1").textContent = `長期投資美股 ${yrs} 年：1 萬美元變成 ${fmt(m, 0)} 萬`;
+  $("sub").textContent = `${s.short} 股息再投入，${fmtDate(minT)} 起每日資料 · 資料來源：Yahoo Finance`;
   $("hint").textContent = touch ? "點圖看當日數值 · 雙指縮放或拖曳下方滑桿 · 雙擊圖表回到全部" : "滑鼠移到圖上看當日數值 · 滾輪縮放、拖曳平移 · 雙擊圖表回到全部";
 }
 function tiles() {
@@ -252,7 +259,7 @@ function info() {
   }
   $("rinfo").innerHTML = `<span>${fmtDate(view[0])} → ${fmtDate(view[1])}</span>` + parts.join("") + extra;
 }
-const KEY = "us-tr-chart-prefs";
+const KEY = "us-tr-chart-v2";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function save(p) { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), ...p })); } catch {} }
 function refreshRet() { if (mode === "ret") chart.setOption({ series: allData().map(data => ({ data })) }); }
@@ -391,7 +398,7 @@ function yieldTable() {
   PX = PX.filter(p => D[p.key] && S.some(s => s.key === p.of));
   PX.forEach(p => { p.color = { "--s1": "--p1", "--s2": "--p2" }[S.find(s => s.key === p.of).color]; p.pts = D[p.key].map(([t, v]) => [Date.parse(t + "T00:00:00Z"), v]); });
   if (!PX.length) $("pxg").style.display = "none";
-  $("pxg").insertAdjacentHTML("beforeend", PX.map(p => `<button data-x="${p.of}">${esc(S.find(s => s.key === p.of).short)}</button>`).join(""));
+  $("pxg").insertAdjacentHTML("beforeend", PX.map(p => `<button data-x="${p.of}">${esc(S.find(s => s.key === p.of).short.replace("含息", ""))}</button>`).join(""));
   minT = Math.min(...S.map(s => s.pts[0][0])); maxT = Math.max(...S.map(s => s.pts.at(-1)[0]));
   estEnd = D.officialStart ? Date.parse(D.officialStart + "T00:00:00Z") : minT;
   view = [minT, maxT];
@@ -432,8 +439,9 @@ function yieldTable() {
   const pref = load();
   if (pref.mode) setMode(pref.mode);
   if (pref.scale) setScale(pref.scale);
-  if (pref.px) setPx(pref.px === true ? PX[0] && PX[0].of : pref.px);
-  if (pref.mode || pref.scale || pref.px) render();
+  const dp = "px" in pref ? pref.px : PX[0] && PX[0].of;
+  if (dp) { setPx(dp); if (!pref.mode) setMode("ret"); }
+  render();
   if (pref.range) setRange(pref.range);
   const ro = new ResizeObserver(() => chart.resize()); ro.observe($("chart"));
   const mo = new MutationObserver(() => render()); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
