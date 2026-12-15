@@ -13,6 +13,7 @@
   --ink:light-dark(#13242e,#e8eef0);--mute:light-dark(#566872,#9db2bb);--grid:light-dark(#eceee6,#1b3340);
   --sea:light-dark(#bfe3ee,#173a4a);--brown:light-dark(#a8551b,#e09a62);
   --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
+  --p1:light-dark(#8fbbea,#2a5f96);--p2:light-dark(#f5b18d,#8f4a26);
   --up:light-dark(#0b8a3a,#3cc46a);--down:light-dark(#c8333a,#ef6b6b);--est:light-dark(rgba(168,85,27,.07),rgba(224,154,98,.08))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -219,7 +220,7 @@ function render() {
     ],
     series: shown().map((s, i) => ({
       name: s.name, type: "line", data: seriesData(s), showSymbol: false, z: s.of ? 1 : 2,
-      lineStyle: { width: s.of ? 1.5 : 2, type: s.of ? [6, 4] : "solid", color: css(s.color) }, itemStyle: { color: css(s.color) }, emphasis: { disabled: true },
+      lineStyle: { width: s.of ? 2 : 2, type: s.of ? [6, 4] : "solid", color: css(s.color) }, itemStyle: { color: css(s.color) }, emphasis: { disabled: true },
       markArea: i === 0 ? { silent: true, itemStyle: { color: css("--est") }, label: { color: css("--brown"), fontSize: 12, position: "insideTop", distance: 8 },
         data: [[{ name: "估算區段", xAxis: minT }, { xAxis: estEnd }]] } : undefined,
       markLine: isRet && i === 0 ? { silent: true, symbol: "none", data: [{ yAxis: 0 }], lineStyle: { color: mute, type: "solid", width: 1 }, label: { show: false } } : undefined,
@@ -344,7 +345,7 @@ function yieldTable() {
   S = S.filter(s => D[s.key]);
   S.forEach(s => s.pts = D[s.key].map(([t, v]) => [Date.parse(t + "T00:00:00Z"), v]));
   PX = PX.filter(p => D[p.key] && S.some(s => s.key === p.of));
-  PX.forEach(p => { p.color = S.find(s => s.key === p.of).color; p.pts = D[p.key].map(([t, v]) => [Date.parse(t + "T00:00:00Z"), v]); });
+  PX.forEach(p => { p.color = { "--s1": "--p1", "--s2": "--p2" }[S.find(s => s.key === p.of).color]; p.pts = D[p.key].map(([t, v]) => [Date.parse(t + "T00:00:00Z"), v]); });
   if (!PX.length) $("pxg").style.display = "none";
   estEnd = Date.parse(D.officialStart + "T00:00:00Z");
   minT = Math.min(...S.map(s => s.pts[0][0])); maxT = Math.max(...S.map(s => s.pts.at(-1)[0]));
