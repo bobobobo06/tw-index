@@ -1,0 +1,37 @@
+# 每個交易日自動更新 data.js、data-us.js，有新資料才提交並重新發佈網站
+name: 每日更新資料
+on:
+  schedule:
+    - cron: "17 22 * * 1-5"   # 台灣時間週二到週六早上 6:17，美股收盤之後
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/update.yml"]
+permissions:
+  contents: write
+  pages: write
+concurrency: update-data
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 抓取新資料
+        id: fetch
+        continue-on-error: true   # 台股、美股其中一邊失敗時，另一邊仍會更新
+        run: python3 scripts/update_data.py
+      - name: 提交並發佈
+        run: |
+          if git diff --quiet -- data.js data-us.js; then echo "沒有新資料"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "更新資料 $(TZ=Asia/Taipei date +%F)" -- data.js data-us.js
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"
+      - name: 有一邊抓取失敗就標成失敗
+        if: steps.fetch.outcome == 'failure'
+        run: exit 1
