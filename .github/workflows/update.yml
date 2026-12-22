@@ -1,4 +1,5 @@
-# 每個交易日自動更新 data.js、data-us.js，有新資料才提交並重新發佈網站
+# 每個交易日自動更新 data.js、data-us.js，有新資料才提交並重新發佈網站。
+# 要停用：GitHub 的 Actions 頁 → 每日更新資料 → 右上角選單 Disable workflow
 name: 每日更新資料
 on:
   schedule:
