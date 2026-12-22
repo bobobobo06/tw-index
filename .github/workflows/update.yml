@@ -1,13 +1,8 @@
-# 每個交易日自動更新 data.js、data-us.js，有新資料才提交並重新發佈網站。
-# 要停用：GitHub 的 Actions 頁 → 每日更新資料 → 右上角選單 Disable workflow
-name: 每日更新資料
+# 手動更新 data.js、data-us.js，有新資料才提交並重新發佈網站。不會自動執行。
+# 要更新：GitHub 的 Actions 頁 → 手動更新資料 → Run workflow
+name: 手動更新資料
 on:
-  schedule:
-    - cron: "17 22 * * 1-5"   # 台灣時間週二到週六早上 6:17，美股收盤之後
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["scripts/**", ".github/workflows/update.yml"]
 permissions:
   contents: write
   pages: write
