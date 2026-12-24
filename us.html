@@ -3,137 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>美股長期投資：S&amp;P 500 與那斯達克100 的 40 年含息報酬</title>
-<meta name="description" content="S&amp;P 500 與那斯達克100 最近 40 年的每日含息報酬走勢（股息再投入），以及持有 1 到 30 年的賠錢機率統計。">
+<title>美股含息報酬：S&amp;P 500、那斯達克100，1986 年至今</title>
+<meta name="description" content="S&amp;P 500 與那斯達克100 的每日含息走勢（股息再投入），2000 年高點買進的回本時間、持有 1 到 30 年的賠錢比例和歷年報酬。">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="台股與美股含息報酬">
+<meta property="og:site_name" content="台股與美股長期投資">
 <meta property="og:locale" content="zh_TW">
-<meta property="og:title" content="長期投資美股 40 年，1 萬美元變成多少？">
-<meta property="og:description" content="S&amp;P 500 抱滿 15 年以上，過去 40 年沒有人賠錢。美股含息報酬圖表。">
-<meta property="og:url" content="https://bobobobo06.github.io/tw-index/us.html">
-<meta property="og:image" content="https://bobobobo06.github.io/tw-index/og-us.png">
+<meta property="og:title" content="美股含息報酬：S&amp;P 500、那斯達克100，1986 年至今">
+<meta property="og:description" content="S&amp;P 500 與那斯達克100 的每日含息走勢（股息再投入），2000 年高點買進的回本時間、持有 1 到 30 年的賠錢比例和歷年報酬。">
+<meta property="og:url" content="https://bobobobo06.github.io/etf-dca-backtest/us.html">
+<meta property="og:image" content="https://bobobobo06.github.io/etf-dca-backtest/og-us.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2313242e'/%3E%3Cpath d='M5 23l7-6 5 3 10-13' fill='none' stroke='%23338ced' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fff' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23a9b0b6' d='M3 5h6v6H3zM3 13h6v6H3zM3 21h6v6H3z'/%3E%3Cpath fill='%23a25951' d='M10 5h19v6H10z'/%3E%3Cpath fill='%233b5680' d='M10 13h13v6H10z'/%3E%3Cpath fill='%23d19563' d='M10 21h9v6h-9z'/%3E%3C/svg%3E">
+<link rel="canonical" href="https://bobobobo06.github.io/etf-dca-backtest/us.html">
+<meta http-equiv="refresh" content="0; url=https://bobobobo06.github.io/etf-dca-backtest/us.html">
+<script>location.replace("https://bobobobo06.github.io/etf-dca-backtest/us.html" + location.hash);</script>
+<style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;padding:24px 16px}</style>
 </head>
 <body>
-<header><div>
-  <nav class="tabs" aria-label="切換市場"><a href="index.html">台股</a><a href="us.html" aria-current="page">美股</a></nav>
-  <h1 id="h1">美股長期投資：S&amp;P 500 與那斯達克100 的含息報酬</h1>
-  <p class="sub" id="sub">資料來源：Yahoo Finance</p>
-</div></header>
-<main>
-  <div class="tiles" id="tiles"></div>
-  <div class="card">
-    <div class="bar">
-      <div class="grp" id="zoom"><span>區間</span>
-        <button data-r="6m">半年</button><button data-r="ytd">今年</button><button data-r="1y">1 年</button><button data-r="3y">3 年</button><button data-r="5y">5 年</button><button data-r="10y">10 年</button><button data-r="20y">20 年</button><button data-r="peak">2000 高點起</button><button data-r="all">全部</button>
-      </div>
-      <button id="optBtn" aria-expanded="false" aria-controls="opts">設定</button>
-      <div class="opts" id="opts">
-        <div class="grp" id="pxg"><span>含息 vs 不含息</span><button data-x="">關</button></div>
-        <div class="grp" id="mode"><span>顯示</span><button data-m="mult">漲成幾倍</button><button data-m="level">指數點數</button></div>
-        <div class="grp" id="scale"><span>Y 軸</span><button data-s="log">對數</button><button data-s="linear">線性</button></div>
-      </div>
-    </div>
-    <div id="rinfo"></div>
-    <div id="pairnote" class="note"></div>
-    <div id="chart"><div id="load">載入資料中…</div></div>
-    <div id="hint" class="note"></div>
-  </div>
-
-  <section class="key" id="key"></section>
-
-  <section>
-    <h2>持有越久，賠錢的機率越低</h2>
-    <div id="rlp"></div>
-    <div class="scroll"><table id="rl"></table></div>
-    <p class="note">統計方式：這 40 年裡的每一個交易日都當成一次「買進日」，持有指定年數後看含息報酬。「賠錢比例」是這些買進日中，到期時報酬為負的比例；只計算到期日落在資料範圍內的買進日，所以持有越久，可統計的買進日越少，而且彼此重疊（持有 30 年只有 1986–1996 年買進的樣本）。這是名目報酬，沒有扣除通膨、稅、手續費與匯率。過去的表現不代表未來：日本日經指數 1989 年底的高點，一直到 2024 年才突破。</p>
-  </section>
-
-  <details class="more">
-    <summary>更多資料 <span>歷年報酬、排除最近五年的比較</span></summary>
-  <section>
-    <h2>歷年含息報酬</h2>
-    <p class="note">每年最後一個交易日對前一年最後一個交易日的報酬；粗體為當年表現較好的一方；「估」為含估算的年度。</p>
-    <div class="scroll"><table id="ytab"></table></div>
-  </section>
-
-  <section>
-    <h2>排除最近五年，報酬差多少？</h2>
-    <p id="x5p"></p>
-    <div id="x5"></div>
-    <p class="note">大字是年化報酬（CAGR），灰色小字是累積報酬；「最近五年」會隨資料更新自動往後推。實際買 SPY、QQQ 等 ETF，每年還會再少約 0.1–0.2% 的管理費；台灣投資人的美股配息另被預扣 30% 稅。</p>
-  </section>
-  </details>
-
-  <footer>
-    資料更新至 <span id="asof"></span>。來源：Yahoo Finance 的 <a href="https://finance.yahoo.com/quote/%5ESP500TR/history/">S&amp;P 500 含息指數（^SP500TR）</a>、<a href="https://finance.yahoo.com/quote/%5EGSPC/history/">S&amp;P 500（^GSPC）</a>、<a href="https://finance.yahoo.com/quote/%5ENDX/history/">那斯達克100（^NDX）</a>每日收盤，以及 <a href="https://finance.yahoo.com/quote/QQQ/history/">QQQ 配息紀錄</a>。僅供參考，不構成投資建議。
-  </footer>
-</main>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
-<script src="data-us.js"></script>
-<script src="app.js?v=3"></script>
-<script>
-start({
-  data: window.US_DATA, key: "us-tr-chart-v3", range: "all",
-  S: [
-    { key: "spx", short: "S&P 500", color: "--s1" },
-    { key: "ndx", short: "那斯達克100", color: "--s2" },
-  ],
-  PX: [
-    { of: "spx", key: "spxPx", short: "S&P 500（不含息）", btn: "S&P 500" },
-    { of: "ndx", key: "ndxPx", short: "那斯達克100（不含息）", btn: "那斯達克100" },
-  ],
-  // 網路泡沫時的 S&P 500 收盤最高點
-  peak: ({ PX }) => PX[0].pts.filter(p => yearOf(p[0]) < 2003).reduce((a, b) => b[1] > a[1] ? b : a)[0],
-  page(ctx) {
-    const { D, S, PX, minT, maxT } = ctx, yrs = Math.round((maxT - minT) / YEAR);
-    const grow = p => p.at(-1)[1] / p[0][1];
-
-    $("h1").textContent = `長期投資美股 ${yrs} 年：1 萬美元變成 ${fmt(grow(S[0].pts), 0)} 萬`;
-    $("sub").textContent = `S&P 500 股息再投入，${fmtDate(minT)} 起每日資料 · 資料來源：Yahoo Finance`;
-
-    $("tiles").innerHTML = S.map(s => {
-      const [[, p], [t, v]] = parsePts(D[s.key + "Close"]), ch = v - p;
-      return `<div class="tile"><div class="name">${swatch(s)}<span>${esc(s.short)}<span class="long"> 指數（不含息）</span></span></div>
-        <div class="val">${fmt(v)}<span class="chg" style="color:var(${ch >= 0 ? "--up" : "--down"})">${ch >= 0 ? "▲" : "▼"} <span class="amt">${fmt(Math.abs(ch))} </span>${sgn(ch / p * 100)}</span></div>
-        <div class="meta">${fmtDate(t)} · 前值 ${fmt(p)}</div></div>`;
-    }).join("");
-
-    const parts = S.map((s, i) => {
-      const P = PX[i].pts, pk = P.filter(x => yearOf(x[0]) < 2003).reduce((a, b) => b[1] > a[1] ? b : a);
-      return { s, pk, r: recov(s.pts, P, pk[0]), mT: grow(s.pts), mP: grow(P), gT: cagr(s.pts[0], s.pts.at(-1)), gP: cagr(P[0], P.at(-1)) };
-    });
-    const [a, b] = parts;
-    $("key").innerHTML = `<h2>買在 2000 年網路泡沫最高點，抱著也回本了</h2><div>` +
-      parts.map(o => `<h3>${esc(o.s.short)}：${yearMonth(o.pk[0])}高點買進</h3><ul>
-        <li>單筆買進、之後不再加碼，只看指數點數（不含息）：<b>${o.r.px}</b>之後才不再跌破成本</li>
-        <li>單筆買進、股息再投入（含息）：<b>${o.r.tr}</b>之後就不再跌破成本</li>
-        <li>從那天起每月定期定額（含息）：<b>${o.r.dca}</b>之後就不再虧損</li></ul>`).join("") +
-      `</div><div><h3>${yearOf(minT)} 年單筆投入 1 萬美元，${yrs} 年後</h3><ul>` +
-      parts.map(o => `<li>${esc(o.s.short)}：含息約 <b>${fmt(o.mT, 0)} 萬</b><span class="nb">（年化 ${fmt(o.gT)}%）</span>，不含息只有 ${fmt(o.mP, 0)} 萬<span class="nb">（年化 ${fmt(o.gP)}%）</span></li>`).join("") + `</ul>
-      <p>美股的股息比台股少：這 ${yrs} 年平均每年替 S&amp;P 500 多貢獻 ${fmt(a.gT - a.gP, 1)} 個百分點、那斯達克100 只有 ${fmt(b.gT - b.gP, 1)}。但複利 ${yrs} 年下來，S&amp;P 500 含息還是不含息的 <b>${fmt(a.mT / a.mP, 1)} 倍</b>。</p>
-      <p class="note">「不再跌破成本」指的是那一年之後，任何一天賣出都不虧（不計稅費、通膨與匯率）。S&amp;P 500 在 1988 年以前的股息，以約 ${fmt(D.spYield, 1)}% 的殖利率估算；那斯達克100 的股息用 QQQ 實際配息換算，1999 年以前沒有計入，所以含息報酬略為低估。</p></div>`;
-
-    const Ns = [1, 3, 5, 10, 15, 20, 25, 30], res = rolling(ctx, Ns);
-    rollTable(ctx, res, Ns, true);
-    $("rlp").innerHTML = "<ul>" + S.map((s, i) => {
-      const d = res[i].dur;
-      return `<li>${esc(s.short)}：` + (d[1]
-        ? `這 ${yrs} 年裡不管哪一天買進，只要抱滿 <b>${Math.ceil((d[1] - d[0]) / YEAR)} 年</b>，之後任何時候賣出含息都沒有賠錢；最倒楣的是 ${fmtDate(d[0])} 買進的人，到 ${fmtDate(d[1])} 之後才再也沒有跌破成本，前後等了 <b>${fmt((d[1] - d[0]) / YEAR, 1)} 年</b>。`
-        : `${fmtDate(d[0])} 買進的人，到現在含息還沒穩穩站回成本。`) + "</li>";
-    }).join("") + "</ul>";
-
-    const { all, ex, last } = periods(ctx, minT);
-    $("x5p").innerHTML = `${fmtDate(minT)} 起的 ${yrs} 年，S&amp;P 500 含息年化 <b>${fmt(all[0].cg)}%</b>，那斯達克100 <b>${fmt(all[1].cg)}%</b>。` +
-      `最近五年分別是 ${fmt(last[0].cg)}% 和 ${fmt(last[1].cg)}%；排除這五年後，S&amp;P 500 是 <b>${fmt(ex[0].cg)}%</b>，那斯達克100 是 <b>${fmt(ex[1].cg)}%</b>。`;
-  },
-});
-</script>
+<p>這個網站已經搬到 <a href="https://bobobobo06.github.io/etf-dca-backtest/us.html">新網址</a>，正在自動轉過去。</p>
 </body>
 </html>

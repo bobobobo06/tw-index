@@ -3,152 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台股長期投資：算進股息的真實報酬</title>
-<meta name="description" content="1990 年萬點高點買進台股，只看指數要等 30 年才回本，算進股息早了好幾年。加權、台灣50、0050 的每日含息報酬走勢，以及持有越久賠錢機率越低的統計。">
+<title>台股含息報酬：加權、台灣50、0050，1990 年至今</title>
+<meta name="description" content="加權指數、台灣50、0050 的每日含息走勢（股息再投入），1990 年高點買進的回本時間、持有 1 到 30 年的賠錢比例和歷年報酬。">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="台股與美股含息報酬">
+<meta property="og:site_name" content="台股與美股長期投資">
 <meta property="og:locale" content="zh_TW">
-<meta property="og:title" content="買在 1990 年萬點高點，後來怎麼了？">
-<meta property="og:description" content="只看指數，2020 年才回本；算進股息，2013 年就回本。台股含息報酬圖表。">
-<meta property="og:url" content="https://bobobobo06.github.io/tw-index/">
-<meta property="og:image" content="https://bobobobo06.github.io/tw-index/og-tw.png">
+<meta property="og:title" content="台股含息報酬：加權、台灣50、0050，1990 年至今">
+<meta property="og:description" content="加權指數、台灣50、0050 的每日含息走勢（股息再投入），1990 年高點買進的回本時間、持有 1 到 30 年的賠錢比例和歷年報酬。">
+<meta property="og:url" content="https://bobobobo06.github.io/etf-dca-backtest/tw.html">
+<meta property="og:image" content="https://bobobobo06.github.io/etf-dca-backtest/og-tw.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2313242e'/%3E%3Cpath d='M5 23l7-6 5 3 10-13' fill='none' stroke='%23338ced' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fff' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23a9b0b6' d='M3 5h6v6H3zM3 13h6v6H3zM3 21h6v6H3z'/%3E%3Cpath fill='%23a25951' d='M10 5h19v6H10z'/%3E%3Cpath fill='%233b5680' d='M10 13h13v6H10z'/%3E%3Cpath fill='%23d19563' d='M10 21h9v6h-9z'/%3E%3C/svg%3E">
+<link rel="canonical" href="https://bobobobo06.github.io/etf-dca-backtest/tw.html">
+<meta http-equiv="refresh" content="0; url=https://bobobobo06.github.io/etf-dca-backtest/tw.html">
+<script>location.replace("https://bobobobo06.github.io/etf-dca-backtest/tw.html" + location.hash);</script>
+<style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;padding:24px 16px}</style>
 </head>
 <body>
-<header><div>
-  <nav class="tabs" aria-label="切換市場"><a href="index.html" aria-current="page">台股</a><a href="us.html">美股</a></nav>
-  <h1 id="h1">台股長期投資：算進股息的真實報酬</h1>
-  <p class="sub" id="sub">資料來源：臺灣證券交易所</p>
-</div></header>
-<main>
-  <div class="tiles" id="tiles"></div>
-  <div class="card">
-    <div class="bar">
-      <div class="grp" id="zoom"><span>區間</span>
-        <button data-r="6m">半年</button><button data-r="ytd">今年</button><button data-r="1y">1 年</button><button data-r="3y">3 年</button><button data-r="5y">5 年</button><button data-r="10y">10 年</button><button data-r="20y">20 年</button><button data-r="peak">1990 高點起</button><button data-r="all">全部</button>
-      </div>
-      <button id="optBtn" aria-expanded="false" aria-controls="opts">設定</button>
-      <div class="opts" id="opts">
-        <div class="grp" id="pxg"><span>含息 vs 不含息</span><button data-x="">關</button></div>
-        <div class="grp" id="mode"><span>顯示</span><button data-m="mult">漲成幾倍</button><button data-m="level">指數點數</button></div>
-        <div class="grp" id="scale"><span>Y 軸</span><button data-s="log">對數</button><button data-s="linear">線性</button></div>
-      </div>
-    </div>
-    <div id="rinfo"></div>
-    <div id="pairnote" class="note"></div>
-    <div id="chart"><div id="load">載入資料中…</div></div>
-    <div id="hint" class="note"></div>
-  </div>
-
-  <section class="key" id="key"></section>
-
-  <section>
-    <h2>持有越久，賠錢的機率越低</h2>
-    <div id="rlp"></div>
-    <div class="scroll"><table id="rl"></table></div>
-    <p class="note">統計方式：每一個交易日都當成一次「買進日」，持有指定年數後看含息報酬。「賠錢比例」是這些買進日中，到期時報酬為負的比例；只計算到期日落在資料範圍內的買進日，資料不夠長的格子顯示「–」。</p>
-    <p class="note">看這張表要注意：買進日彼此重疊，持有 25、30 年的那兩列只有 1990 年代到 2001 年左右買進的樣本。台灣50 和 0050 只有 2003 年以後的資料，期間只遇過 2008 年一次大崩盤，「抱滿 7 年」的結論會比較樂觀。這是名目報酬，沒有扣除通膨、稅和手續費。過去的表現不代表未來：日本日經指數 1989 年底的高點，一直到 2024 年才突破。</p>
-  </section>
-
-  <details class="more">
-    <summary>更多資料 <span>歷年報酬、排除最近五年的比較、2003 年以前的估算方法</span></summary>
-  <section>
-    <h2>歷年含息報酬</h2>
-    <p class="note">每年最後一個交易日對前一年最後一個交易日的報酬；粗體為當年表現最好的一方，「估」為估算年度；0050 的第一年從上市日 06-30 起算。</p>
-    <div class="scroll"><table id="ytab"></table></div>
-  </section>
-
-  <section>
-    <h2>2003 年以前是估算值</h2>
-    <p>證交所的發行量加權股價報酬指數從 2003-01-02 開始編製，臺灣50指數也是 2003 年才有。圖中淺色底的 1990–2002 區段，是用證交所官方每日加權股價指數，加上每年的現金股息率（平均分攤到每個交易日）推算出來，再接到 2003 年的官方數值。<span id="method"></span></p>
-    <div class="scroll"><table id="yld"></table></div>
-    <p class="note">這個估算有誤差：當年的股息率如果比估算高一半，1990 年高點買進到現在的倍數大約多 7%，回本會提早到 2012 年底；如果只有估算的一半，倍數大約少 6%，回本會晚到 2015 年。兩種情況都比不含息的 2020 年早。</p>
-  </section>
-
-  <section>
-    <h2>排除最近五年的大多頭，報酬剩多少？</h2>
-    <p id="x5p"></p>
-    <div id="x5"></div>
-    <p class="note">三者都從 0050 上市日起算，大字是年化報酬（CAGR），灰色小字是累積報酬；「最近五年」會隨資料更新自動往後推。0050 實際報酬以證交所每日收盤價計算，除息日的現金股利再買回 0050（不計稅費），並處理 2025 年 6 月的 1 拆 4；圖上 0050 線的起點設為臺灣50報酬指數同日數值，方便直接看出差距。</p>
-  </section>
-  </details>
-
-  <footer>
-    資料更新至 <span id="asof"></span>。來源：<a href="https://www.twse.com.tw/zh/indices/taiex/mfi94u.html">TWSE 發行量加權股價報酬指數</a>、<a href="https://www.twse.com.tw/zh/indices/ftse/tai50i.html">TWSE 臺灣50指數</a>、<a href="https://www.twse.com.tw/zh/trading/historical/fmtqik.html">TWSE 每日市場成交資訊</a>、<a href="https://www.twse.com.tw/zh/trading/historical/stock-day-avg.html">TWSE 個股日收盤價及月平均價</a>、<a href="https://www.twse.com.tw/zh/trading/historical/stock-day.html">TWSE 個股日成交資訊</a>、<a href="https://www.twse.com.tw/zh/trading/exright/twt49u.html">TWSE 除權除息計算結果表</a>；2003 年以前的股息率由 <a href="https://www.msci.com/end-of-day-data-search">MSCI 台灣指數</a>推算。僅供參考，不構成投資建議。
-  </footer>
-</main>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
-<script src="data.js"></script>
-<script src="app.js?v=3"></script>
-<script>
-start({
-  data: window.TW_DATA, key: "tw-tr-chart-v3", range: "peak",
-  S: [
-    { key: "taiex", name: "發行量加權股價報酬指數", short: "加權含息", color: "--s1" },
-    { key: "tw50", name: "臺灣50報酬指數", short: "台灣50含息", color: "--s2" },
-    { key: "etf", name: "0050 實際含息報酬", short: "0050 實際", color: "--s3" },
-  ],
-  PX: [
-    { of: "taiex", key: "taiexPx", short: "加權（不含息）", btn: "加權" },
-    { of: "tw50", key: "tw50Px", short: "台灣50（不含息）", btn: "台灣50" },
-  ],
-  // 1990 年 2 月的收盤最高點
-  peak: ({ PX }) => PX[0].pts.filter(p => yearOf(p[0]) < 1991).reduce((a, b) => b[1] > a[1] ? b : a)[0],
-  page(ctx) {
-    const { D, S, PX, minT, maxT, estEnd, peak } = ctx, T = S[0].pts, P = PX[0].pts;
-    const buy = baseAt(T, peak), buyP = baseAt(P, peak), mult = T.at(-1)[1] / buy[1];
-
-    $("h1").textContent = `${yearOf(peak)} 年萬點高點買進台股，算進股息，現在資產約 ${fmt(mult, 1)} 倍`;
-    $("sub").textContent = `股息再投入的真實報酬 · 2003 年以前為估算 · 資料來源：臺灣證券交易所`;
-
-    $("tiles").innerHTML = S.map(s => {
-      const etf = s.key === "etf", src = etf ? parsePts(D.etfClose) : s.pts;
-      const [t, v] = src.at(-1), p = src.at(-2)[1], ch = v - p;
-      const nm = etf ? `<span class="long">元大台灣50（</span>0050<span class="long">）</span> 收盤價` : esc(s.name).replace("發行量加權股價", `<span class="long">發行量</span>加權<span class="long">股價</span>`);
-      return `<div class="tile"><div class="name">${swatch(s)}<span>${nm}</span></div>
-        <div class="val">${fmt(v)}<span class="chg" style="color:var(${ch >= 0 ? "--up" : "--down"})">${ch >= 0 ? "▲" : "▼"} <span class="amt">${fmt(Math.abs(ch))} </span>${sgn(ch / p * 100)}</span></div>
-        <div class="meta">${fmtDate(t)} · 前值 ${fmt(p)}</div></div>`;
-    }).join("");
-
-    const up = P.find(x => x[0] > peak && x[1] > buyP[1]), r = recov(T, P, peak);
-    const o = [baseAt(T, estEnd), baseAt(P, estEnd)], div = cagr(o[0], T.at(-1)) - cagr(o[1], P.at(-1));
-    $("key").innerHTML = `<h2>台股整理了 ${Math.round((up[0] - peak) / YEAR)} 年？那是沒算股息</h2>
-      <div><p>新聞上的加權指數，${yearMonth(peak)}的高點（收盤 ${fmt(buyP[1], 0)} 點）要到 ${yearMonth(up[0])}才突破。但同樣在那天買進：</p>
-      <ul>
-        <li>單筆買進、之後不再加碼，只看指數點數（不含息）：<b>${r.px}</b>之後才不再跌破成本</li>
-        <li>單筆買進、股息再投入（含息）：<b>${r.tr}</b>之後就不再跌破成本</li>
-        <li>從那天起每月定期定額（含息）：<b>${r.dca}</b>之後就不再虧損</li>
-        <li>從那天抱到現在：含息年化 <b>${fmt(cagr(buy, T.at(-1)))}%</b>，不含息只有 <b>${fmt(cagr(buyP, P.at(-1)))}%</b></li>
-      </ul></div>
-      <div><p>2003 年有官方含息指數以來，股息平均每年替大盤多貢獻 <b>${fmt(div, 1)}</b> 個百分點。所以「整理幾十年」是只看價格指數的錯覺，抱著領股息的人沒有被套那麼久，持續定期定額的人又更快回本。長線圖上的三角形、整理區間都是事後畫的，沒有預測能力。</p>
-      <p class="note">「不再跌破成本」指的是那一年之後，任何一天賣出都不虧（不計稅費與通膨）。2003 年以前的含息數字為估算；1990 年代公司多半配股票、很少配現金，所以早年的股息貢獻比後來小。</p></div>`;
-
-    const Ns = [1, 3, 5, 10, 15, 20, 25, 30], res = rolling(ctx, Ns);
-    rollTable(ctx, res, Ns, false);
-    $("rlp").innerHTML = "<ul>" + S.map((s, i) => {
-      const d = res[i].dur, head = `${esc(s.short)}（${yearOf(s.pts[0][0])} 年起）：`;
-      return `<li>${head}` + (d[1]
-        ? `不管哪一天買進，只要抱滿 <b>${Math.ceil((d[1] - d[0]) / YEAR)} 年</b>，之後任何時候賣出含息都沒有賠錢；最倒楣的是 ${fmtDate(d[0])} 買進的人，到 ${fmtDate(d[1])} 之後才再也沒有跌破成本，前後等了 <b>${fmt((d[1] - d[0]) / YEAR, 1)} 年</b>。`
-        : `${fmtDate(d[0])} 買進的人，到現在含息還沒穩穩站回成本。`) + "</li>";
-    }).join("") + "</ul>";
-
-    const ks = Object.keys(D.yields).sort();
-    $("yld").innerHTML = `<tr><th>年度</th>${ks.map(k => `<th>${esc(k)}</th>`).join("")}</tr><tr><td>估算用現金股息率</td>${ks.map(k => `<td>${fmt(+D.yields[k])}%</td>`).join("")}</tr>`;
-    $("method").textContent = D.method;
-
-    const t0 = S[2].pts[0][0], { all, ex, last, cut } = periods(ctx, t0);
-    const gap = ex[2].cg - ex[0].cg, long = [cagr(T[0], T.at(-1)), cagr(T[0], lastAt(T, cut))];
-    $("x5p").innerHTML = `從 ${fmtDate(t0)} 起算，0050 實際年化 <b>${fmt(all[2].cg)}%</b>，大盤含息 ${fmt(all[0].cg)}%，0050 比臺灣50報酬指數每年少約 ${fmt(all[1].cg - all[2].cg)} 個百分點（管理費與追蹤誤差）。` +
-      `最近五年 0050 年化 ${fmt(last[2].cg)}%；排除這五年後是 <b>${fmt(ex[2].cg)}%</b>，${gap >= 0 ? "仍領先" : "反而落後"}大盤含息 ${fmt(Math.abs(gap))} 個百分點。` +
-      `若把大盤含息拉長到 ${yearOf(minT)} 年（2003 年前為估算），年化 ${fmt(long[0])}%，排除最近五年是 ${fmt(long[1])}%。`;
-  },
-});
-</script>
+<p>這個網站已經搬到 <a href="https://bobobobo06.github.io/etf-dca-backtest/tw.html">新網址</a>，正在自動轉過去。</p>
 </body>
 </html>
